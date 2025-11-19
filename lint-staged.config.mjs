@@ -3,5 +3,5 @@
  * @type {import("lint-staged").Configuration}
  */
 export default {
-	"src/**/*.{js,json,md,ts}": "biome check --write",
+    "src/**/*.{js,json,md,ts}": "biome check --write",
 };
