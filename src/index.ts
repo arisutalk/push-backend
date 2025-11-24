@@ -4,9 +4,19 @@ import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import { openAPIRouteHandler } from "hono-openapi";
 import helloRoute from "./route";
+import scheduled from "./cron";
 
-type Bindings = {
+export type Bindings = {
     // You can write your own bindings or env secret here.
+    FCM_PROJECT_ID: string;
+
+    /**
+     * Chance (0-100) to run the random 10-minutely cron job, in percent.
+     * @default 10
+     */
+    RANDOM_10_MINUTELY_CHANCE?: number;
+    TZ?: string;
+
     [key: string]: unknown;
 };
 
@@ -42,3 +52,8 @@ app = app.get(
     }),
 );
 app = app.get("/docs", Scalar({ url: "/openapi.json" }));
+
+export default {
+    fetch: app.fetch,
+    scheduled,
+};

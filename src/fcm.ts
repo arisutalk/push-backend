@@ -1,20 +1,22 @@
 import { importPKCS8, SignJWT } from "jose";
 import firebaseServiceAccount from "../secret.json";
 import type * as fcm from "./fcpApiType";
+import { withTTL } from "./utils";
 
 // This is not safe for production use without proper error handling and token caching
 // as it embeds private keys and generates tokens on bundle time.
 // For dev purposes only.
+if (!import.meta.env.DEV) {
+    throw new Error("This module is for development purposes only.");
+}
+const tokenTTL = 60 * 60; // 1 hour
 const privateKey = await importPKCS8(
     firebaseServiceAccount.private_key,
     "RS256",
 );
-if (!import.meta.env.DEV) {
-    throw new Error("This module is for development purposes only.");
-}
 
 export async function generateAccessToken(
-    ttl: number = 60 * 60,
+    ttl: number = tokenTTL,
 ): Promise<string> {
     const jwt = await new SignJWT({
         scope: "https://www.googleapis.com/auth/firebase.messaging",
@@ -44,10 +46,10 @@ export async function generateAccessToken(
         token_type: string;
         scope: string;
     }
-    const data = await response.json<TokenResponse>();
+    const data: TokenResponse = await response.json();
     /* example response(success):
     {
-        "access_token": "1/8xbJqaOZXSUZbHLl5EOtu1pxz3fmmetKx9W8CV4t79M",
+        "access_token": "1/8xd31_",
         "scope": "https://www.googleapis.com/auth/prediction"
         "token_type": "Bearer",
         "expires_in": 3600
@@ -65,19 +67,18 @@ export async function generateAccessToken(
 
 export class FCMClient {
     private projectId: string;
-    private accessToken: string | null = null;
-
+    private accessTokenGenerator = withTTL(
+        generateAccessToken.bind(null, tokenTTL),
+        tokenTTL,
+        60000,
+    );
     constructor(projectId: string) {
         this.projectId = projectId;
     }
 
     // Access Token을 받아오거나, 없으면 새로 생성하는 함수
     private async getAccessToken(): Promise<string> {
-        // 실제로는 토큰을 캐싱하고 만료 시간을 체크하는 로직이 있으면 더 좋아!
-        if (!this.accessToken) {
-            this.accessToken = await generateAccessToken();
-        }
-        return this.accessToken;
+        return this.accessTokenGenerator();
     }
 
     // 토픽에 메시지를 보내는 함수!
@@ -90,7 +91,7 @@ export class FCMClient {
         topic: string;
         title: string;
         body: string;
-        dryRun: boolean;
+        dryRun?: boolean;
     }) {
         const token = await this.getAccessToken();
         const fcmEndpoint = `https://fcm.googleapis.com/v1/projects/${this.projectId}/messages:send`;
@@ -119,6 +120,6 @@ export class FCMClient {
         }
 
         console.log("Message sent successfully!");
-        return response.json<fcm.Message>();
+        return response.json<fcm.MessageOutput>();
     }
 }

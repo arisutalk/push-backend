@@ -11,6 +11,11 @@ export default defineConfig({
             entry: "src/index.ts",
             formats: ["es"],
         },
+        rollupOptions: {
+            output: {
+                inlineDynamicImports: true,
+            },
+        },
         sourcemap: true,
     },
     clearScreen: false,

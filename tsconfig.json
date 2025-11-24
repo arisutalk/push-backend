@@ -8,7 +8,7 @@
         // See also https://aka.ms/tsconfig/module
         "module": "esnext",
         "target": "esnext",
-        "types": ["vite/client"],
+        "types": ["vite/client", "./worker-configuration.d.ts"],
         "moduleResolution": "Bundler",
         "lib": ["ESNext"],
         // Other Outputs
@@ -34,5 +34,7 @@
         "skipLibCheck": true,
         "allowJs": true,
         "checkJs": true
-    }
+    },
+    "include": ["src/**/*.ts"],
+    "exclude": ["node_modules"]
 }
